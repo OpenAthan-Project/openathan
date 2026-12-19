@@ -25,6 +25,11 @@ and device behavior before changing approval. Document the results and commit
 approval against the exact output hashes. No listening or physical qualification
 is implied by successful catalog validation.
 
+The [selected catalog preparation](athan-catalog-preparation.md) records the
+current 15-entry candidate set and its quiet-tail trims. Pending Assabile
+`license` and `permission` links identify a status record rather than a license
+grant. Replace them with verified evidence before publication approval.
+
 ## Build and verify a signed bundle
 
 Use a new version for each catalog release. Before signing, check existing

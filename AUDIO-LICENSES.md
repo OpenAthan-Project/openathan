@@ -81,24 +81,61 @@ current normal and Fajr recordings above with their existing approvals. Their
 catalog entries refer to those exact hashes. An older normal selection is omitted
 because its exact source and approval cannot be recovered from this registry.
 
-Three prospective recordings are from Ahmed Khalaf's Athan project at commit
-[`ad2bf1799add51cca4aaf1f123b1c212378c7786`](https://github.com/nandxorandor/Athan/tree/ad2bf1799add51cca4aaf1f123b1c212378c7786).
-The author's [README](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/README.md#licence)
-identifies the three `Developer_Athan-*` recordings as his own and states CC BY
-4.0. The other recordings in that project have different terms and are not included.
-These three are **unapproved candidates**. Permission evidence does not establish
-maintainer acceptance of the recordings, listening quality, Fajr wording, or
-physical device qualification.
+The selected candidate set adds 11 normal recordings and two Fajr recordings.
+The [preparation record](docs/development/athan-catalog-preparation.md) lists the
+selection and quiet-tail trims. The registry binds each original source and final
+MP3 to its SHA-256. The 13 additions have `approved: false`; selection and
+listening acceptance do not establish publication approval or device qualification.
+Original source assets and converted files remain outside Git.
 
-| Source file | Source SHA-256 | Candidate SHA-256 |
-| --- | --- | --- |
-| [`Developer_Athan-1.mp3`](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/app/src/main/assets/athan/developer/Developer_Athan-1.mp3) | `48ce7a63922bc666be0d4919056a31445ace775b3b7ffc4ab07325d8edf9ddb6` | `c34af7604dbb7407f8e550e58cfa46774115d1c3a0d50a001b84d55d6471b687` |
-| [`Developer_Athan-2.mp3`](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/app/src/main/assets/athan/developer/Developer_Athan-2.mp3) | `0fb1127d6fea0d8552999c10798fd19624c0815128d49e420f650ef5bdd79acb` | `c98235206faaa5b229bacf95cc041f6bf0faa017313de1cc9ae9a96b2cd2390e` |
-| [`Developer_Athan-3_Fajr.mp3`](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/app/src/main/assets/athan/fajr/Developer_Athan-3_Fajr.mp3) | `18b43fca35558ed05de0cbf8fcf468fd606e17cacb688bfed065e45787f56378` | `2fa61ff15b3a261860e6bf403e442e4c23f8a376bce57a9a91fdd2a451118813` |
+### Assabile catalog candidates
 
-The candidates were re-encoded outside the repository using ffmpeg 8.0. For each
-source, the command was `ffmpeg -i INPUT -map_metadata -1 -ac 1 -ar 44100
--codec:a libmp3lame -b:a 64k OUTPUT`. The candidates are 1,157,580, 1,057,688,
-and 796,255 bytes respectively. Re-encoding is a modification and must be
-identified alongside the creator, source, and [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/)
-when distributed. Original source assets and converted files remain outside Git.
+The 11 normal candidates are credited by
+[Assabile's Athan library](https://www.assabile.com/adhan-call-prayer) to Ali Ibn
+Ahmad Mala, NurDin Hamza Al Maghriby, Najee Qazaz, Hassan Salah Baalul, Kamal
+Muhammad Al Marush, Ezzedine Amarna, Rabeh Ibn Darah Al Jazairi, Ahmad Al Amade,
+Hassan Khalfan, Saleh Al Nabet, and Nasser Al Abd Al Jabar. The Makkah selection is
+Ali Ibn Ahmad Mala, Assabile ID 121. Each registry entry links its source page.
+
+Redistribution terms and ownership remain unverified. The registry's `license`
+and `permission` URLs point to this pending-status record, which is not a license
+grant. Permission review is deferred. Before publication approval, replace these
+status links with the applicable license and permission evidence. The source
+download pages and embedded credits alone do not establish redistribution rights.
+
+Three source MP3s retain their original encoding. Eight were converted to mono
+MP3, with bitrates recorded in the registry. Five quiet tails were removed by MP3
+packet copy without another encode. Retain the reciter, Assabile credit, source
+link, and modification details with any later approved distribution.
+
+### Ahmed Khalaf Fajr candidate
+
+The selected [`Developer_Athan-3_Fajr.mp3`](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/app/src/main/assets/athan/fajr/Developer_Athan-3_Fajr.mp3)
+comes from Ahmed Khalaf's Athan project at commit
+`ad2bf1799add51cca4aaf1f123b1c212378c7786`. The author's
+[README](https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/README.md#licence)
+identifies the `Developer_Athan-*` recordings as his own and states
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Other recordings in that project have different terms and are not included.
+
+The candidate was re-encoded with FFmpeg 8.0 using `-map_metadata -1 -ac 1
+-ar 44100 -codec:a libmp3lame -b:a 64k`. Its final size is 796,255 bytes.
+Quiet-edge analysis required no additional trim. Retain the Ahmed Khalaf credit,
+source, license link, and re-encoding notice. The two previously reviewed Ahmed
+Khalaf normal candidates are omitted from this selected set.
+
+### Besim Azemi Fajr candidate
+
+The source is [Eid al-Fitr Fajr azan at Malmö Mosque, 19 August 2012](https://commons.wikimedia.org/w/index.php?title=File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm&oldid=1134133536).
+That pinned Wikimedia Commons revision credits Islamic Center Malmö, names
+Besim Azemi as the muezzin, and lists
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
+The registry's source hash identifies the original video container. Its
+transformation record also identifies the extracted WebM audio hash. FFmpeg 8.0
+copied the audio stream, then converted it to 56 kbps mono MP3 at 44.1 kHz.
+The final size is 1,733,346 bytes. No quiet-edge trim or normalization was applied.
+Retain the title, Islamic Center Malmö and Besim Azemi credits, source, license
+link, and extraction and conversion notice. Prepared-file listening acceptance
+on 2026-12-12 applies to the exact registry hash; publication approval remains
+separate.
