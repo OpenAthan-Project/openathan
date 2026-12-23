@@ -103,10 +103,12 @@ grant. Permission review is deferred. Before publication approval, replace these
 status links with the applicable license and permission evidence. The source
 download pages and embedded credits alone do not establish redistribution rights.
 
-Three source MP3s retain their original encoding. Eight were converted to mono
-MP3, with bitrates recorded in the registry. Five quiet tails were removed by MP3
-packet copy without another encode. Retain the reciter, Assabile credit, source
-link, and modification details with any later approved distribution.
+All 11 candidates were converted to 44.1 kHz mono MP3. IDs 121, 150 and 151
+use variable bitrate. The other eight use the fixed bitrates in the registry.
+Five recordings had quiet tails removed by MP3 packet copy. For ID 121 the
+trim preceded conversion. The other four were trimmed after conversion.
+Retain the reciter, Assabile credit, source link, and modification details
+with any later approved distribution.
 
 ### Ahmed Khalaf Fajr candidate
 
