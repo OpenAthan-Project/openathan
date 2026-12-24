@@ -1,4 +1,3 @@
-"""Private candidate feed and build isolation; synthetic fixtures never reach hardware."""
 import asyncio
 import importlib.util
 import json
@@ -231,7 +230,6 @@ class AthanQualificationTests(unittest.TestCase):
                 catalog.verify_envelope(envelope, public)
             self.assertEqual(artifacts.digest(media) == doc["recordings"][0]["sha256"], fault not in ("hash", "truncate"))
         qualification.offer(self.directory, "none")
-        # An idle TCP connection must not hold accept() and block valid HTTPS clients.
         with socket.create_connection(address, timeout=3):
             self.assertIn(b"200 OK", self.fetch(address, prefix + "normal.mp3")[0])
 

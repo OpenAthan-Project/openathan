@@ -1,4 +1,3 @@
-# Private Athan catalog on AUDIO-Board; real shared audio, isolated intent and no updates.
 substitutions:
   athan_qualification_version: v0.0.1
 packages:

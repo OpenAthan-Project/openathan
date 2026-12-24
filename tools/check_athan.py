@@ -55,7 +55,6 @@ def check(include):
                 sources.append(str(ROOT / "firmware/esphome/components/openathan_athan_qualification/qualification.cpp"))
             subprocess.run(command + flags + sources, check=True)
             subprocess.run([str(executable), str(fixture), str(unicode_catalog)], check=True)
-        # The adapter must fail closed if manually combined with unsafe defines.
         adapter = ROOT / "firmware/esphome/components/openathan_athan_qualification/qualification.cpp"
         probe = [os.environ.get("CXX", "c++"), "-std=c++20", "-fsyntax-only",
                  "-I" + str(ROOT / "tests/upgrade_stubs"), "-I" + str(ROOT / "tests/stubs"), "-I" + str(include),

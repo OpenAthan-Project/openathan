@@ -1,5 +1,3 @@
-"""Private athan media qualification; firmware update transports stay disabled."""
-
 import ipaddress
 from pathlib import Path
 from urllib.parse import urlsplit

@@ -28,7 +28,6 @@ def initialize(directory, address, port=8443):
 
 
 def stage(directory, commit, bundle):
-    """Validate the exact source registry and unsigned candidate before test signing."""
     directory = private_directory(directory)
     require(re.fullmatch(r"[0-9a-f]{40}", commit), "Use an exact candidate source commit")
     config = read_json(read_file(directory / "feed.json", 4096))
@@ -41,7 +40,6 @@ def stage(directory, commit, bundle):
     catalog.verify_assets(bundle, doc, "catalog.payload.json")
     public = read_file(directory / "public-key.pem", 4096)
     production = catalog.public_key(release.source_file(commit, "release/upgrade-public-key.pem"))
-    # Also reject the checkout's production trust if a source commit changes it.
     require(catalog.public_key(public).public_numbers() not in (
         production.public_numbers(), catalog.public_key(catalog.PUBLIC_KEY.read_bytes()).public_numbers()
     ), "Use separate private qualification signing trust")
@@ -49,7 +47,6 @@ def stage(directory, commit, bundle):
     require(catalog.verify_envelope(envelope, public) == doc, "Signed candidate differs")
     destination = directory / doc["version"]
     require(not destination.exists(), "Candidate versions are immutable; initialize a fresh feed")
-    # Validate copied bytes before making the staged version visible.
     with tempfile.TemporaryDirectory(prefix=".athan-stage-", dir=directory) as temporary:
         copied = Path(temporary) / "media"
         copied.mkdir(mode=0o700)
