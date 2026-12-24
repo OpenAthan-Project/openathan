@@ -89,3 +89,8 @@ See [catalog authoring](athan-library.md) for media approval and packaging, and
 the [CI instructions](../../.github/workflows/README.md) for host checks. The
 [implementation validation](athan-validation-2026-11-16.md) records measurements
 and remaining qualification work.
+
+Private candidate listening/runtime work on the AUDIO-Board uses the separately
+compiled [Athan qualification variant](athan-qualification.md). Its journal is
+isolated but its shared-audio storage is real; require a fresh snapshot and a
+separately reviewed restoration plan before any later installation.

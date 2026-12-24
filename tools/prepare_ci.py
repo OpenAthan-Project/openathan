@@ -42,6 +42,11 @@ def prepare(output_dir):
         with target.open("ab") as handle:
             for key, value in dua.items():
                 handle.write(f"dua_qualification_{key}: {value!r}\n".encode())
+    from athan_qualification import initialize as initialize_athan
+    athan = initialize_athan(output_dir / "athan-qualification", "192.168.1.2")
+    with targets[5].open("ab") as handle:
+        for key, value in athan.items():
+            handle.write(f"athan_qualification_{key}: {value!r}\n".encode())
     payloads = [b"".join(hashlib.sha256(f"{name}-{i}".encode()).digest()
                         for i in range(256)) for name in ("normal", "fajr")]
     image, _ = build_image(*payloads)

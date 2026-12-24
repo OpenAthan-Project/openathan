@@ -1,6 +1,9 @@
 #include "athan.h"
 #include "upgrade.h"
 #include "release_http.h"
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+#include "esphome/components/openathan_athan_qualification/qualification.h"
+#endif
 #include "esphome/core/application.h"
 #include "openathan/dua_media.h"
 #include <esp_ota_ops.h>
@@ -17,7 +20,11 @@ namespace {
 constexpr uint32_t MEDIA_END = 0x300000;
 static_assert(MEDIA_END == ::openathan::DUA_BANK_START);
 constexpr size_t ENVELOPE_MAX = 32768, PAYLOAD_MAX = 24576;
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+constexpr const char *BASE = openathan_athan_qualification::RELEASE_BASE;
+#else
 constexpr const char *BASE = "https://github.com/OpenAthan-Project/athan-audio/releases/";
+#endif
 uint64_t now_ms() { return esp_timer_get_time() / 1000; }
 uint32_t fajr_offset(uint32_t normal) { return (4096 + normal + 15) & ~uint32_t(15); }
 void put(uint8_t *at, uint32_t value) { for (unsigned i = 0; i < 4; ++i) at[i] = value >> (8 * i); }
@@ -184,7 +191,12 @@ bool AthanMedia::scan_(std::array<SavedTrack, 2> &tracks) {
 void AthanMedia::begin(openathan_component::OpenAthan *athan) {
   athan_ = athan;
   started_ms_ = now_ms();
-  supported_ = !openathan_storage::TEST_MODE && OPENATHAN_UPDATES_ENABLED && std::strcmp(OPENATHAN_BUILD_COMMIT, "development") &&
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  supported_ = openathan_storage::TEST_MODE && !OPENATHAN_UPDATES_ENABLED &&
+#else
+  supported_ = !openathan_storage::TEST_MODE && OPENATHAN_UPDATES_ENABLED &&
+#endif
+      std::strcmp(OPENATHAN_BUILD_COMMIT, "development") &&
       athan_ && athan_->playback() && athan_->playback()->media_storage_supported();
   if (!supported_) return;
   destructive_ = true;
@@ -192,7 +204,12 @@ void AthanMedia::begin(openathan_component::OpenAthan *athan) {
   if (!partition_ || partition_->size != ::openathan::AUDIO_PARTITION_SIZE || partition_->erase_size != 4096) return;
   const auto *running = esp_ota_get_running_partition();
   if (!running || esp_partition_get_sha256(running, firmware_.data()) != ESP_OK) return;
-  if (nvs_open("oa_athan", NVS_READWRITE, &nvs_) != ESP_OK || !load_()) {
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  constexpr const char *journal = openathan_athan_qualification::JOURNAL_NAMESPACE;
+#else
+  constexpr const char *journal = "oa_athan";
+#endif
+  if (nvs_open(journal, NVS_READWRITE, &nvs_) != ESP_OK || !load_()) {
     error_ = "Recording request storage is unavailable; restart the speaker"; return;
   }
   storage_ok_ = true;
@@ -224,7 +241,11 @@ bool AthanMedia::verify_catalog_(const std::string &envelope, Catalog &out) {
   if (!unhex(signature, sig.data(), signature.size() / 2) ||
       mbedtls_sha256(reinterpret_cast<const uint8_t *>(payload.data()), payload.size(), out.hash.data(), 0)) return false;
   mbedtls_pk_context key; mbedtls_pk_init(&key);
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  const char *pem = OPENATHAN_ATHAN_QUALIFICATION_PUBLIC_KEY;
+#else
   const char *pem = OPENATHAN_UPGRADE_PUBLIC_KEY;
+#endif
   const bool verified = !mbedtls_pk_parse_public_key(&key, reinterpret_cast<const uint8_t *>(pem), std::strlen(pem) + 1) &&
       !mbedtls_pk_verify(&key, MBEDTLS_MD_SHA256, out.hash.data(), out.hash.size(), sig.data(), signature.size() / 2);
   mbedtls_pk_free(&key);
@@ -372,7 +393,11 @@ void AthanMedia::loop(bool connected, bool permitted, bool firmware_idle, bool f
   start_(Job::DOWNLOAD);
 }
 void AthanMedia::worker_(void *argument) {
-  auto *self = static_cast<AthanMedia *>(argument); self->run_(); self->active_ = false; vTaskDelete(nullptr);
+  auto *self = static_cast<AthanMedia *>(argument); self->run_();
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  openathan_athan_qualification::worker_finished(uxTaskGetStackHighWaterMark(nullptr));
+#endif
+  self->active_ = false; vTaskDelete(nullptr);
 }
 void AthanMedia::run_() {
   if (job_ == Job::WRITE) { if (!write_()) fail_("Recording storage failed; connect to repair the selected pair"); return; }
@@ -498,6 +523,9 @@ int AthanMedia::action(const std::string &action, JsonObjectConst input, std::st
 }
 void AthanMedia::snapshot(JsonObject root) {
   std::lock_guard<std::mutex> lock(mutex_);
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  openathan_athan_qualification::snapshot(root);
+#endif
   root["schema"] = 1; root["supported"] = supported_;
   root["revision"] = record_.revision; root["state"] = storage_ok_ ? state_ : "unavailable"; root["error"] = error_;
   root["received_bytes"] = received_; root["total_bytes"] = total_;

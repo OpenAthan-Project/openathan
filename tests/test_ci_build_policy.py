@@ -211,7 +211,7 @@ class WorkflowPolicyTests(unittest.TestCase):
         build = workflow["jobs"]["firmware-build"]
         self.assertEqual(build["strategy"]["matrix"]["configuration"], [
             "device", "validation", "reference", "provisioning-validation",
-            "upgrade-qualification", "upgrade-startup-failure", "audio-board-production", "audio-board-development", "audio-board-upgrade", "audio-board-startup-failure", "waveshare-production", "waveshare-audio", "waveshare-display", "waveshare-diagnostics", "quran-qualification", "dua-qualification", "waveshare-dua-qualification"])
+            "upgrade-qualification", "upgrade-startup-failure", "audio-board-production", "audio-board-development", "audio-board-upgrade", "audio-board-startup-failure", "waveshare-production", "waveshare-audio", "waveshare-display", "waveshare-diagnostics", "quran-qualification", "dua-qualification", "waveshare-dua-qualification", "audio-board-athan-qualification"])
         browser = workflow["jobs"]["device-ui"]
         self.assertEqual(browser["strategy"]["matrix"]["browser"], ["chromium", "webkit"])
         self.assertEqual(browser["env"]["OPENATHAN_TEST_BROWSERS"], "${{ matrix.browser }}")

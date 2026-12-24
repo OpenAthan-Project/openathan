@@ -6,10 +6,15 @@
 #ifdef OPENATHAN_DUA_QUALIFICATION
 #include "esphome/components/openathan_dua_qualification/qualification.h"
 #endif
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+#include "esphome/components/openathan_athan_qualification/qualification.h"
+#endif
 namespace esphome::openathan_device::release_http {
 inline bool allowed_url(const std::string &url) {
 #ifdef OPENATHAN_UPGRADE_QUALIFICATION
   return openathan_upgrade_qualification::allowed_url(url);
+#elif defined(OPENATHAN_ATHAN_QUALIFICATION)
+  return openathan_athan_qualification::allowed_url(url);
 #elif defined(OPENATHAN_DUA_QUALIFICATION)
   return openathan_dua_qualification::allowed_url(url);
 #else
@@ -39,6 +44,8 @@ struct Response {
       config.url = url.c_str();
 #ifdef OPENATHAN_UPGRADE_QUALIFICATION
       openathan_upgrade_qualification::configure_tls(config);
+#elif defined(OPENATHAN_ATHAN_QUALIFICATION)
+      openathan_athan_qualification::configure_tls(config);
 #elif defined(OPENATHAN_DUA_QUALIFICATION)
       openathan_dua_qualification::configure_tls(config);
 #else

@@ -24,7 +24,7 @@ from upgrade_artifacts import image_version
 REGIONS = {"bootloader": (0, 0x8000), "control": (0x8000, 0x8000),
            "app0": (0x10000, 0x200000), "app1": (0x210000, 0x200000),
            "audio": (0x410000, 0x380000)}
-PROTECTED = ("openathan", "oa_setup", "oa_network", "oa_validation", "oa_upgrade")
+PROTECTED = ("openathan", "oa_setup", "oa_network", "oa_validation", "oa_upgrade", "oa_athan")
 
 
 def selection(data):
