@@ -220,6 +220,23 @@ class TransitionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "namespace"):
             transition.records(b"", parser)
 
+    def test_preservation_includes_production_athan_journal(self):
+        payload = b"live interrupted Athan replacement receipt"
+        namespace = SimpleNamespace(state="Written", metadata=dict(namespace=0, type="uint8", crc=dict(original=1, computed=1)),
+                                    key="oa_athan", data=dict(value=1))
+        record = SimpleNamespace(state="Written", metadata=dict(namespace=1, type="blob", crc=dict(original=1, computed=1, data_original=1, data_computed=1)),
+                                 key="record", data=dict(size=len(payload)), children=[SimpleNamespace(raw=payload)])
+        page = SimpleNamespace(is_empty=False, header=dict(status="Active", crc=dict(original=1, computed=1)), entries=[namespace, record])
+        parser = SimpleNamespace(NVS_Partition=lambda *_: SimpleNamespace(pages=[page]))
+        before = transition.records(b"", parser)
+        self.assertTrue(before["oa_athan"]["present"])
+        self.assertEqual(before["oa_athan"]["records"]["record"]["sha256"], digest(payload))
+        record.children[0].raw = b"changed receipt"
+        record.data["size"] = len(record.children[0].raw)
+        after = transition.records(b"", parser)
+        with self.assertRaisesRegex(ValueError, "Production"):
+            transition.preservation(dict(records=before, regions={}), dict(records=after, regions={}))
+
     def test_selection_and_corrupt_metadata(self):
         self.assertEqual(transition.selection(metadata(2))["offset"], 0x210000)
         self.assertEqual(transition.selection(metadata(state=0xffffffff))["state"], "undefined")

@@ -1,5 +1,9 @@
 #include "athan.h"
 #include "dua.h"
+#include "esphome/components/openathan/storage_config.h"
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+#include "esphome/components/openathan_athan_qualification/qualification.h"
+#endif
 #include "partition_audio.h"
 #include "esphome/core/application.h"
 #include <esp_ota_ops.h>
@@ -22,7 +26,14 @@ struct RunAthanWorker { using Type = void (AthanMedia::*)(); friend Type access(
 struct ActiveAthanWorker { using Type = std::atomic<bool> AthanMedia::*; friend Type access(ActiveAthanWorker); };
 template struct WorkerAccess<RunAthanWorker, &AthanMedia::run_>;
 template struct WorkerAccess<ActiveAthanWorker, &AthanMedia::active_>;
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+static const std::string BASE = esphome::openathan_athan_qualification::RELEASE_BASE;
+static const std::string JOURNAL = "oa_athan_test";
+#else
 static const std::string BASE = "https://github.com/OpenAthan-Project/athan-audio/releases/";
+static const std::string JOURNAL = "oa_athan";
+#endif
+static const std::string RECEIPT = JOURNAL + "/record";
 static const std::string VERSION = BASE + "download/v1.0.0/";
 static std::vector<uint8_t> flash, original;
 static esp_partition_t audio_partition{AUDIO_PARTITION_SIZE, 0x410000};
@@ -39,21 +50,24 @@ static std::string normal_data(4097, 'n'), fajr_data(8193, 'f');
 struct PowerCut {};
 int64_t esp_timer_get_time() { return now_us; }
 int nvs_open(const char *name, int, nvs_handle_t *handle) {
-  if (fail_athan_open && std::strcmp(name, "oa_athan") == 0) return -1;
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  assert(std::strcmp(name, "oa_athan") != 0);
+#endif
+  if (fail_athan_open && name == JOURNAL) return -1;
   *handle = ++next_handle; namespaces[*handle] = name; return ESP_OK;
 }
 void nvs_close(nvs_handle_t) {}
 std::string key(nvs_handle_t handle, const char *name) { return namespaces.at(handle) + "/" + name; }
 int nvs_get_blob(nvs_handle_t handle, const char *name, void *out, size_t *size) {
-  if (fail_dua_read && key(handle, name) == "openathan/dua_stage") return -1;
+  if (fail_dua_read && key(handle, name) == std::string(esphome::openathan_storage::PRAYER) + "/dua_stage") return -1;
   const auto found = durable.find(key(handle, name));
   if (found == durable.end()) return ESP_ERR_NVS_NOT_FOUND;
-  if (fail_nvs_readback && key(handle, name) == "oa_athan/record") return -1;
+  if (fail_nvs_readback && key(handle, name) == RECEIPT) return -1;
   if (out) { if (*size < found->second.size()) return -1; std::memcpy(out, found->second.data(), found->second.size()); }
   *size = found->second.size(); return ESP_OK;
 }
 int nvs_set_blob(nvs_handle_t handle, const char *name, const void *data, size_t size) {
-  assert(key(handle, name) == "oa_athan/record" && size == 820);
+  assert(key(handle, name) == RECEIPT && size == 820);
   const auto *first = static_cast<const uint8_t *>(data); pending[key(handle, name)] = {first, first + size}; return ESP_OK;
 }
 int nvs_commit(nvs_handle_t) {
@@ -121,6 +135,9 @@ std::string catalog(const std::function<void(JsonObject)> &mutate = {}) {
 void reset() {
   assert(!pending_worker && !live_http_clients && !live_read_buffers);
   reset_http(); flash = original; durable.clear(); pending.clear(); namespaces.clear(); next_handle = 0;
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  durable["oa_athan/record"] = {0x12, 0x34, 0x56};
+#endif
   flash_operations = commits = reads = 0; cut_flash = cut_commit = fail_commit = fail_read = -1;
   cut_header_prefix = 2048;
   now_us = 0;
@@ -133,7 +150,11 @@ void reset() {
   http_replies[VERSION + "normal.mp3"] = {200, "", normal_data};
   http_replies[VERSION + "fajr.mp3"] = {200, "", fajr_data};
 }
-void preserved() { assert(std::equal(original.begin() + DUA_BANK_START, original.end(), flash.begin() + DUA_BANK_START)); }
+void preserved() {
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  assert(durable.at("oa_athan/record") == std::vector<uint8_t>({0x12, 0x34, 0x56}));
+#endif
+  assert(std::equal(original.begin() + DUA_BANK_START, original.end(), flash.begin() + DUA_BANK_START)); }
 struct Speaker {
   esphome::speaker::SpeakerMediaPlayer player;
   esphome::openathan_audio::PartitionAudio audio;
@@ -155,7 +176,16 @@ struct Speaker {
   void tick(bool connected = true, bool permitted = true, bool firmware_idle = true, bool confirmed = true) {
     dua.loop(false, false); media.loop(connected, permitted, firmware_idle, confirmed, dua.startup_ready());
   }
-  void load() { assert(action("catalog") == 202); tick(); assert(pending_worker); run_worker(); assert(snapshot()["catalog"]["state"] == "ready"); }
+  void load() {
+    assert(action("catalog") == 202); tick(); assert(pending_worker); run_worker();
+    assert(snapshot()["catalog"]["state"] == "ready");
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+    assert(parsed_public_key == OPENATHAN_ATHAN_QUALIFICATION_PUBLIC_KEY);
+    assert(last_ca == OPENATHAN_ATHAN_QUALIFICATION_CA && !last_bundle);
+    assert(snapshot()["qualification"]["identity"] == "OPENATHAN_ATHAN_QUALIFICATION_V1");
+    assert(snapshot()["qualification"]["worker_stack_min_free"] == 4096);
+#endif
+  }
   void select(uint32_t revision = 0) {
     assert(action("selection", "{\"schema\":1,\"expected_revision\":" + std::to_string(revision) + ",\"normal\":\"normal-one\",\"fajr\":\"fajr-one\"}") == 202);
   }
@@ -415,8 +445,8 @@ void unknown_startup_ownership() {
     }
     const auto journal = durable;
     fail_identity = failure == 0; fail_athan_open = failure == 1; fail_nvs_readback = failure == 2;
-    if (failure == 3) durable["oa_athan/record"].back() ^= 1;
-    if (failure == 4) durable["oa_athan/record"].pop_back();
+    if (failure == 3) durable[RECEIPT].back() ^= 1;
+    if (failure == 4) durable[RECEIPT].pop_back();
     {
       Speaker boot(false, failure == 5); boot.tick();
       assert(boot.state() == "unavailable" && boot.media.owns_storage() && !pending_worker && !flash_operations);
@@ -454,16 +484,16 @@ void dua_startup_completion() {
       Speaker boot(true); assert(!boot.dua.startup_ready()); boot.tick(true, true, true, false); run_worker();
       boot.player.drain_commands(); boot.tick(true, true, true, false); run_worker(); boot.tick();
     }
-    const auto receipt = durable.at("oa_athan/record");
+    const auto receipt = durable.at(RECEIPT);
     const auto reboots = esphome::App.reboots; const auto operations = flash_operations;
     {
       Speaker boot(true); boot.tick();
       assert(!boot.dua.startup_ready() && !boot.audio.dua_ready());
-      assert(boot.state() == "restarting" && boot.media.owns_storage() && durable.at("oa_athan/record") == receipt);
+      assert(boot.state() == "restarting" && boot.media.owns_storage() && durable.at(RECEIPT) == receipt);
       now_us += 90000000; boot.tick(); boot.tick();
       assert(boot.state() == "failed" && boot.media.owns_storage() && !boot.snapshot()["can_retry"].as<bool>());
       assert(esphome::App.reboots == reboots && flash_operations == operations && !pending_worker);
-      assert(durable.at("oa_athan/record") == receipt); preserved();
+      assert(durable.at(RECEIPT) == receipt); preserved();
     }
     fail_dua_read = false; complete_boot();
   }
@@ -581,9 +611,22 @@ void canonical_catalog(const char *path) {
 int main(int argc, char **argv) {
   assert(argc == 3); std::ifstream input(argv[1], std::ios::binary);
   original = {std::istreambuf_iterator<char>(input), {}}; assert(original.size() == AUDIO_PARTITION_SIZE);
-#if defined(OPENATHAN_PROVISIONING_TEST_STORAGE) || (defined(OPENATHAN_UPDATES_ENABLED) && !OPENATHAN_UPDATES_ENABLED)
+#if !defined(OPENATHAN_ATHAN_QUALIFICATION) && (defined(OPENATHAN_PROVISIONING_TEST_STORAGE) || (defined(OPENATHAN_UPDATES_ENABLED) && !OPENATHAN_UPDATES_ENABLED))
   reset(); { Speaker speaker; assert(speaker.action("catalog") == 503); speaker.tick(); assert(!pending_worker && !flash_operations && !commits && !speaker.media.owns_storage()); }
   std::cout << "Isolated and disabled profiles cannot replace production Athan audio\n"; return 0;
+#endif
+#ifdef OPENATHAN_ATHAN_QUALIFICATION
+  for (const char *url : {"https://github.com/asset", "http://192.168.1.2:8443/asset",
+                         "https://192.168.1.2:8443.attacker/asset", "https://192.168.1.3:8443/asset"}) {
+    reset(); http_replies[BASE + "latest/download/catalog.json"] = {302, url, ""};
+    Speaker speaker; assert(speaker.action("catalog") == 202); speaker.tick(); run_worker();
+    assert(speaker.snapshot()["catalog"]["state"] == "failed" && !commits && !flash_operations);
+    assert(http_requests.size() == 1);
+  }
+  reset();
+  http_replies[BASE + "latest/download/catalog.json"] = {302, BASE + "redirected/catalog.json", ""};
+  http_replies[BASE + "redirected/catalog.json"] = {200, "", catalog()};
+  { Speaker speaker; speaker.load(); }
 #endif
   normal_and_noop(); flash_cuts(); nvs_faults(); prewrite_failures(); catalog_failures(); ownership_and_cancel(); repair_guards();
   cancelled_staging_boundary(); unknown_startup_ownership(); dua_startup_completion();

@@ -1,0 +1,17 @@
+substitutions:
+  athan_qualification_version: v0.0.1
+packages:
+  isolated: !include development.yaml
+esphome:
+  project:
+    version: ${athan_qualification_version}
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [openathan_athan_qualification]
+openathan_athan_qualification:
+  origin: !secret athan_qualification_origin
+  ca_file: !secret athan_qualification_ca_file
+  public_key_file: !secret athan_qualification_public_key_file
+  version: ${athan_qualification_version}

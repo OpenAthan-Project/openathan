@@ -44,9 +44,29 @@ def check(include):
                    str(ROOT / "lib/openathan-core/src/dua.cpp"), "-o", str(executable)]
         if os.uname().sysname != "Darwin":
             command.append("-lcrypto")
-        for flags in ([], ["-DOPENATHAN_PROVISIONING_TEST_STORAGE"], ["-DOPENATHAN_UPDATES_ENABLED=0"]):
-            subprocess.run(command + flags, check=True)
+        for flags in ([], ["-DOPENATHAN_PROVISIONING_TEST_STORAGE"], ["-DOPENATHAN_UPDATES_ENABLED=0"], [
+                "-DOPENATHAN_ATHAN_QUALIFICATION", "-DOPENATHAN_PROVISIONING_TEST_STORAGE",
+                "-DOPENATHAN_UPDATES_ENABLED=0",
+                '-DOPENATHAN_ATHAN_QUALIFICATION_ORIGIN="https://192.168.1.2:8443"',
+                '-DOPENATHAN_ATHAN_QUALIFICATION_CA="host private CA"',
+                '-DOPENATHAN_ATHAN_QUALIFICATION_PUBLIC_KEY="host athan key"']):
+            sources = []
+            if "-DOPENATHAN_ATHAN_QUALIFICATION" in flags:
+                sources.append(str(ROOT / "firmware/esphome/components/openathan_athan_qualification/qualification.cpp"))
+            subprocess.run(command + flags + sources, check=True)
             subprocess.run([str(executable), str(fixture), str(unicode_catalog)], check=True)
+        adapter = ROOT / "firmware/esphome/components/openathan_athan_qualification/qualification.cpp"
+        probe = [os.environ.get("CXX", "c++"), "-std=c++20", "-fsyntax-only",
+                 "-I" + str(ROOT / "tests/upgrade_stubs"), "-I" + str(ROOT / "tests/stubs"), "-I" + str(include),
+                 "-DOPENATHAN_ATHAN_QUALIFICATION",
+                 '-DOPENATHAN_ATHAN_QUALIFICATION_ORIGIN="https://192.168.1.2:8443"',
+                 '-DOPENATHAN_ATHAN_QUALIFICATION_CA="host private CA"', str(adapter)]
+        for unsafe in (["-DOPENATHAN_UPDATES_ENABLED=0"],
+                       ["-DOPENATHAN_PROVISIONING_TEST_STORAGE", "-DOPENATHAN_UPDATES_ENABLED=1"],
+                       ["-DOPENATHAN_PROVISIONING_TEST_STORAGE", "-DOPENATHAN_UPDATES_ENABLED=0", "-DOPENATHAN_DUA_QUALIFICATION"]):
+            result = subprocess.run(probe + unsafe, capture_output=True, text=True)
+            if result.returncode == 0 or "Athan qualification" not in result.stderr:
+                raise ValueError("Unsafe qualification configuration did not fail closed")
 
 
 if __name__ == "__main__":

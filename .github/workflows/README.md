@@ -216,3 +216,14 @@ Host tests check generated profiles, release exclusion and a loopback-only TLS
 feed with exact-version routes and media faults. The device job executes the
 production downloader under this profile too. See
 [private dua qualification](../../docs/development/dua-qualification.md).
+
+The AUDIO-Board Athan qualification build compiles
+`waveshare-audio-board/athan-qualification.yaml` with generated private test trust,
+isolated Athan intent and firmware updates disabled. Its synthetic CI image is
+compile-only and must never be installed or played. The focused host checker
+`tools/check_athan.py` runs the production installer recovery cases in both
+production and private Athan variants, including namespace/dua preservation and
+origin confinement. Python tests use a real loopback TLS server and reject
+production trust, unsafe configuration, private routes and release markers. See
+[private Athan qualification](../../docs/development/athan-qualification.md) for
+fresh shared-audio snapshot and separately reviewed restoration requirements.

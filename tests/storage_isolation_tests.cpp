@@ -23,7 +23,7 @@ const std::string hostname = "openathan-test-aabbcc.local";
 const std::vector<std::string> allow{hostname, "oa_test", "oa_setup_test", "oa_network_test"};
 void seed() {
   nvs_test::reset();
-  for (const char* ns : {"openathan", "oa_setup", "oa_network", "oa_validation", "unrelated"})
+  for (const char* ns : {"openathan", "oa_setup", "oa_network", "oa_validation", "oa_athan", "oa_athan_test", "unrelated"})
     nvs_test::committed[{ns, "sentinel"}] = {1, 2, 3, 4};
 }
 auto protected_records() {
@@ -75,7 +75,8 @@ int main() {
   bool stopped = false;
   for (auto fields :
        {std::vector<std::string>{}, std::vector<std::string>{hostname, "openathan", "oa_setup", "oa_network"},
-        std::vector<std::string>{hostname, "oa_test", "oa_setup_test", "oa_validation"}}) {
+        std::vector<std::string>{hostname, "oa_test", "oa_setup_test", "oa_validation"},
+        std::vector<std::string>{hostname, "oa_test", "oa_setup_test", "oa_athan_test"}}) {
     CHECK(clear_test_storage(fields, hostname, [&] { stopped = true; }) == ClearResult::INVALID);
     CHECK(!stopped && nvs_test::writes == 0);
   }
