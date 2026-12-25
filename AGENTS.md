@@ -86,3 +86,18 @@
 - Keep credentials, private diagnostic archives and recovery images outside Git.
   Keep this guidance portable: personal filesystem paths and machine-local context
   belong in local instructions, not repository documentation.
+
+## Agent skills
+
+The [pinned Matt Pocock skills](.agents/skills/MATT-POCOCK-SKILLS.md) are
+available to Codex and Claude Code. Follow the repository guidance above when
+a skill suggests a different workflow.
+
+### Issue tracker
+
+Use [GitHub Issues](docs/agents/issue-tracker.md) for OpenAthan specs, tickets
+and their dependencies. Omit the `ready-for-agent` label.
+
+### Domain docs
+
+The core, firmware and device UI share one [domain vocabulary](docs/agents/domain.md).
