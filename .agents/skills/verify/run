@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+case ${1:-} in
+  doctor) title='authenticated Today is ready without writes' ;;
+  skip) title='upcoming occurrence survives skip/restore and follows authoritative advancement' ;;
+  manual) title='first run manual can finish waiting for clock' ;;
+  helper) title='first run helper requires ready preview' ;;
+  name) title='speaker name saves explicitly, keeps drafts and clears to default' ;;
+  setup-name) title='speaker name during setup never activates prayer settings' ;;
+  recordings) title='Athan recordings distinguish installed pair from explicit draft' ;;
+  quran) title='Quran catalog, editions, surah selection and transient playback' ;;
+  *) echo 'Usage: run doctor|skip|manual|helper|name|setup-name|recordings|quran [chromium|webkit]' >&2; exit 2 ;;
+esac
+browser=${2:-chromium}
+case "$browser" in
+  chromium|webkit) ;;
+  *) echo 'Choose chromium or webkit' >&2; exit 2 ;;
+esac
+
+cd "$(dirname "$0")/../../.."
+export OPENATHAN_DIGEST_TEST_BRIDGE="$PWD/build/digest_test_bridge"
+test -x "$OPENATHAN_DIGEST_TEST_BRIDGE" || { echo 'Build digest_test_bridge first' >&2; exit 1; }
+cd web/device-ui
+node -e 'require("node:assert/strict").equal(require("playwright/package.json").version, require("./package.json").devDependencies.playwright, "Run npm ci --ignore-scripts")'
+unset OPENATHAN_ATHAN_SCREENSHOTS OPENATHAN_QURAN_CAPTURE_DIR
+export OPENATHAN_TEST_BROWSERS="$browser"
+umask 077
+out=$(mktemp -d "${OPENATHAN_PROOF_ROOT:-${TMPDIR:-/tmp}}/openathan-$1-$browser.XXXXXXXX")
+echo "Evidence: $out"
+export OPENATHAN_UI_PROOF="$out"
+{
+  git rev-parse HEAD
+  git status --short -- . ../../tests ../../firmware/esphome/components/openathan_device
+  node --version
+  node -p 'require("playwright/package.json").version'
+  echo "$browser: $title"
+} > "$out/run.txt"
+
+result=0
+node --test --test-reporter=tap --test-name-pattern="^$browser: $title$" \
+  ../../tests/device_ui.test.cjs > "$out/test.tap" 2>&1 || result=$?
+echo "Node exit $result" >> "$out/run.txt"
+cat "$out/test.tap"
+if [ "$result" -ne 0 ]; then exit "$result"; fi
+# A stale name pattern can exit successfully without exercising the UI.
+set -- "$out"/"$browser"-*
+if [ "$#" -ne 1 ] || [ ! -s "$1/trace.zip" ] || [ ! -s "$1/final.png" ] ||
+   ! grep -q '^# pass 1$' "$out/test.tap"; then
+  echo 'Expected one passing journey with a trace and screenshot' >&2
+  exit 1
+fi
+echo "Verified evidence: $1"
