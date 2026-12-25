@@ -3,7 +3,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {createServer}=require('node:http');
-const {readFile}=require('node:fs/promises');
+const {mkdtemp,readFile}=require('node:fs/promises');
+const {once}=require('node:events');
 const {join}=require('node:path');
 const firmwareDigest=require('./device_digest.cjs');
 const {chromium,webkit}=require(require.resolve('playwright',{paths:[join(__dirname,'../web/device-ui')]}));
@@ -139,7 +140,10 @@ async function fixture(){
     if(state.actionDrop&&['/api/skip','/api/cancel-skip','/api/stop'].includes(req.url)){state.actionDrop=false;res.writeHead(200);res.end('{');return;}
     send(200,state.device);
   });
-  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try{
+    server.listen(0,'127.0.0.1');
+    await once(server,'listening');
+  }catch(error){await auth.close();throw error;}
   return {state,url:`http://127.0.0.1:${server.address().port}`,close:async()=>{
     await new Promise(resolve=>{server.closeAllConnections();server.close(resolve);});await auth.close();
   }};
@@ -155,8 +159,23 @@ async function requestsFinished(page){
  }while(pending.size);
 }
 async function open(f,name,options={},controlledClock=false){
- const browser=await ({chromium,webkit}[name]).launch({headless:true});
+ let browser;
+ async function cleanup(){
+  try{await browser?.close();}finally{await f.close();}
+ }
+ try{
+  browser=await ({chromium,webkit}[name]).launch({headless:true});
+  return await openPage(f,browser,options,controlledClock,cleanup);
+ }catch(error){await cleanup();throw error;}
+}
+async function openPage(f,browser,options,controlledClock,cleanup){
  const page=await browser.newPage({httpCredentials:{username:'admin',password:'browser test password'},...options});
+ const proofRoot=process.env.OPENATHAN_UI_PROOF;
+ const proof=proofRoot&&await mkdtemp(join(proofRoot,browser.browserType().name()+'-'));
+ if(proof){
+  console.log('Device UI proof',proof,f.url);
+  await page.context().tracing.start({screenshots:true,snapshots:true});
+ }
  const pending=new Map();apiRequests.set(page,pending);
  page.on('request',request=>{if(new URL(request.url()).pathname.startsWith('/api/'))pending.set(request,deferred());});
  for(const event of ['requestfinished','requestfailed'])page.on(event,request=>{pending.get(request)?.resolve();pending.delete(request);});
@@ -164,7 +183,15 @@ async function open(f,name,options={},controlledClock=false){
  // Finish startup traffic, then observe the rendered settings/setup outcome.
  await requestsFinished(page);
  await page.waitForFunction(()=>document.querySelector('#latitude').value!==''||document.querySelector('#setup-progress').hidden===false||document.querySelector('#readiness-text').textContent==='Saved storage unavailable');
- return {browser,page,errors,close:async()=>{assert.deepEqual(errors,[]);await browser.close();await f.close();}};
+ return {browser,page,errors,close:async()=>{
+  try{
+   if(proof){
+    try{await page.screenshot({path:join(proof,'final.png'),fullPage:true});}
+    finally{await page.context().tracing.stop({path:join(proof,'trace.zip')});}
+   }
+   assert.deepEqual(errors,[]);
+  }finally{await cleanup();}
+ }};
 }
 async function settings(page){await page.locator('[data-view="settings"]').click();}
 async function slide(page,id,value){await page.locator('#'+id).evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));},String(value));}
@@ -214,6 +241,18 @@ async function athanSettings(page){
  await page.waitForFunction(()=>!document.getElementById('athan-normal').disabled);
 }
 for(const browserName of (process.env.OPENATHAN_TEST_BROWSERS||'chromium').split(',')){
+ test(`${browserName}: authenticated Today is ready without writes`,async()=>{
+  const f=await fixture(),o=await open(f,browserName),{page}=o;
+  try{
+   assert.equal(page.url(),f.url+'/');
+   assert.ok(f.state.challenges.length && f.state.authenticated);
+   assert.equal(await page.locator('#address').textContent(),'openathan-test.local');
+   assert.equal(await page.locator('#readiness-text').textContent(),'Ready to play');
+   await page.getByRole('button',{name:'Skip Asr today'}).waitFor({state:'visible'});
+   assert.ok(await page.locator('#skip').isEnabled());
+   assert.deepEqual(f.state.posts,[]);
+  }finally{await o.close();}
+ });
  test(`${browserName}: Athan recordings distinguish installed pair from explicit draft`,async()=>{
   const f=await fixture();withAthan(f);const o=await open(f,browserName,{viewport:{width:390,height:844}}),{page}=o;
   try{
@@ -1170,12 +1209,13 @@ for(const browserName of (process.env.OPENATHAN_TEST_BROWSERS||'chromium').split
     await page.setViewportSize({width:1440,height:1000});await page.screenshot({path:join(process.env.OPENATHAN_QURAN_CAPTURE_DIR,'desktop.png'),fullPage:true});
     await page.setViewportSize({width:390,height:844});await page.screenshot({path:join(process.env.OPENATHAN_QURAN_CAPTURE_DIR,'mobile.png'),fullPage:true});
    }
-   f.state.device.playing=false;f.state.device.playback_source='none';f.state.device.quran.state='idle';
    await page.locator('#quran-stop').click();await page.locator('#quran-stop').waitFor({state:'hidden'});
+   assert.equal(f.state.posts.filter(p=>p.url==='/api/stop').length,1);
+   assert.equal(f.state.device.quran.state,'idle');assert.equal(f.state.device.playing,false);
    assert.match(await page.locator('#quran-feedback').textContent(),/Playback stopped/);
    assert.doesNotMatch(await page.locator('#quran-feedback').textContent(),/requested|Checking/);
    assert.equal(f.state.mutations,0);assert.equal(plays,1);
-  }finally{await o.close();await f.close();}
+  }finally{await o.close();}
  });
  test(`${browserName}: failed Quran catalog leaves retry available`,async()=>{
   const f=await fixture();f.state.device.quran={supported:true,playback_token:'boot:0',state:'idle'};const o=await open(f,browserName),{page}=o;
@@ -1827,8 +1867,11 @@ for(const browserName of (process.env.OPENATHAN_TEST_BROWSERS||'chromium').split
   try{
    assert.equal(await page.locator('#next-name').textContent(),'Asr');assert.equal(await page.locator('[aria-current="time"]').getAttribute('data-prayer'),'asr');
    await page.locator('#skip').click();await page.waitForFunction(()=>document.querySelector('#readiness-text').textContent==='Athan skipped today');
+   assert.deepEqual(f.state.device.skip,{day:f.state.device.next.day,prayer:f.state.device.next.prayer});
    assert.equal(await page.locator('#next-name').textContent(),'Asr');assert.equal(await page.locator('[aria-current="time"]').count(),1);assert.match(await page.locator('[aria-current="time"] small').textContent(),/Skipped/);assert.match(await page.locator('#skip').textContent(),/Restore Asr today/);
    await page.locator('#skip').click();await page.waitForFunction(()=>document.querySelector('#readiness-text').textContent==='Ready to play');
+   assert.equal(f.state.device.skip,undefined);
+   assert.deepEqual(f.state.posts.map(post=>post.url),['/api/skip','/api/cancel-skip']);
    assert.equal(await page.locator('[aria-current="time"]').getAttribute('data-prayer'),'asr');
    f.state.device.next={...f.state.device.next,prayer:3,name:'Maghrib',...f.state.device.schedule.times[4]};await refresh(page);await page.waitForFunction(()=>document.querySelector('#next-name').textContent==='Maghrib');
    assert.equal(await page.locator('[aria-current="time"]').getAttribute('data-prayer'),'maghrib');
