@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "v1.0.0",
+  "version": "v1.1.0",
   "recordings": [
     {
       "id": "mishary-normal",
@@ -220,8 +220,8 @@
       "attribution": "Ahmed Khalaf, Developer Athan. Re-encoded to 64 kbps mono MP3; source: Athan project. CC BY 4.0.",
       "source": "https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/app/src/main/assets/athan/fajr/Developer_Athan-3_Fajr.mp3",
       "license": "https://creativecommons.org/licenses/by/4.0/",
-      "approved": false,
-      "review": "Selected for Fajr on 2026-12-12. Publication approval and device qualification pending.",
+      "approved": true,
+      "review": "Prepared hash approved for public catalog publication on 2026-12-28 and published unchanged in OpenAthan-Project/athan-audio v1.0.0. Source license and attribution verified. Listening and device qualification remain limited to their dated source-bound evidence.",
       "permission": "https://github.com/nandxorandor/Athan/blob/ad2bf1799add51cca4aaf1f123b1c212378c7786/README.md#licence",
       "source_sha256": "18b43fca35558ed05de0cbf8fcf468fd606e17cacb688bfed065e45787f56378",
       "transformation": "ffmpeg 8.0: -map_metadata -1 -ac 1 -ar 44100 -codec:a libmp3lame -b:a 64k. No qualifying quiet lead-in or tail over two seconds; no additional trim. Internal pauses preserved."
@@ -236,8 +236,8 @@
       "attribution": "Eid al-Fitr Fajr azan at Malmö Mosque, 19 August 2012. Islamic Center Malmö; muezzin Besim Azemi. Source: Wikimedia Commons, CC BY 3.0. Audio extracted and converted to 56 kbps mono MP3.",
       "source": "https://commons.wikimedia.org/w/index.php?title=File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm&oldid=1134133536",
       "license": "https://creativecommons.org/licenses/by/3.0/",
-      "approved": false,
-      "review": "Selected for Fajr; prepared MP3 listening accepted on 2026-12-12 at the recorded SHA-256. Publication approval and device qualification pending.",
+      "approved": true,
+      "review": "Prepared hash approved for public catalog publication on 2026-12-28 and published unchanged in OpenAthan-Project/athan-audio v1.0.0. Source license and attribution verified. Listening and device qualification remain limited to their dated source-bound evidence.",
       "permission": "https://commons.wikimedia.org/w/index.php?title=File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm&oldid=1134133536",
       "source_sha256": "899a3325aafb03e09381b3e40149e88d06b00b40ce2b1eeb09d63e594c9c1742",
       "transformation": "ffmpeg 8.0: extract 0:a:0 with -c:a copy to WebM (SHA-256 e480b4f8a1403f116478be687395f26dde1c69759d3e9be924663d78a9e9b78c); then -t 247.568000 -map 0:a:0 -map_metadata -1 -vn -ac 1 -ar 44100 -codec:a libmp3lame -b:a 56k. No normalization or quiet-edge trim; internal pauses preserved."

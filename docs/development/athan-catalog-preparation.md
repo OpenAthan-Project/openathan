@@ -1,9 +1,15 @@
 # Selected Athan catalog preparation
 
-The candidate registry contains 15 recordings, with 12 normal and three Fajr
-choices. It retains both Mishary defaults and adds 11 normal recordings and
+The prospective v1.1.0 candidate registry contains 15 recordings, with 12 normal
+and three Fajr choices. It retains both Mishary defaults and adds 11 normal recordings and
 two Fajr recordings. The two unselected Ahmed Khalaf normal candidates are
 omitted. This selection fits the existing 16-entry limit.
+
+The separate [public catalog v1.0.0](https://github.com/OpenAthan-Project/athan-audio/releases/tag/v1.0.0)
+contains the approved Mishary pair, Ahmed Khalaf Fajr and Besim Azemi Fajr.
+Those four entries retain their publication approvals here. The 11 Assabile
+candidates remain unapproved; publishing the expanded set needs a new version
+and verified redistribution evidence. Never replace public v1.0.0.
 
 The [registry](../../release/athan-recordings.json) records exact source and
 prepared SHA-256 hashes, sizes, credits, and transformations. MP3 files remain
@@ -95,5 +101,6 @@ bytes, leaving 16,740 bytes before the protected dua banks.
 
 All 15 prepared MP3s decoded without errors at 44.1 kHz. On-device sound
 quality and runtime memory headroom still need testing. The registry can
-build an unsigned candidate. The 13 additions remain unapproved for
-publication. Signing and publishing require separate approval.
+build an unsigned candidate. The 11 Assabile additions remain unapproved for
+publication. The two additional Fajr hashes were approved and published in
+catalog v1.0.0 on 2026-12-28. New signing and publishing require separate approval.

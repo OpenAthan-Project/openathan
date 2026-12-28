@@ -84,9 +84,15 @@ because its exact source and approval cannot be recovered from this registry.
 The selected candidate set adds 11 normal recordings and two Fajr recordings.
 The [preparation record](docs/development/athan-catalog-preparation.md) lists the
 selection and quiet-tail trims. The registry binds each original source and final
-MP3 to its SHA-256. The 13 additions have `approved: false`; selection and
-listening acceptance do not establish publication approval or device qualification.
+MP3 to its SHA-256. The two additional Fajr recordings were approved for
+publication on 2026-12-28 and are in
+[public catalog v1.0.0](https://github.com/OpenAthan-Project/athan-audio/releases/tag/v1.0.0).
+Their exact prepared hashes, source terms and modification notices are retained.
+The 11 Assabile additions have `approved: false`; selection and listening
+acceptance do not establish publication approval or device qualification.
 Original source assets and converted files remain outside Git.
+The expanded registry is a prospective v1.1.0 catalog. It must not replace the
+published four-entry v1.0.0 payload or assets.
 
 ### Assabile catalog candidates
 
@@ -123,7 +129,8 @@ Other recordings in that project have different terms and are not included.
 The candidate was re-encoded with FFmpeg 8.0 using `-map_metadata -1 -ac 1
 -ar 44100 -codec:a libmp3lame -b:a 64k`. Its final size is 796,255 bytes.
 Quiet-edge analysis required no additional trim. Retain the Ahmed Khalaf credit,
-source, license link, and re-encoding notice. The two previously reviewed Ahmed
+source, license link, and re-encoding notice. The prepared hash was approved and
+published in catalog v1.0.0 on 2026-12-28. The two previously reviewed Ahmed
 Khalaf normal candidates are omitted from this selected set.
 
 ### Besim Azemi Fajr candidate
@@ -139,5 +146,6 @@ copied the audio stream, then converted it to 56 kbps mono MP3 at 44.1 kHz.
 The final size is 1,733,346 bytes. No quiet-edge trim or normalization was applied.
 Retain the title, Islamic Center Malmö and Besim Azemi credits, source, license
 link, and extraction and conversion notice. Prepared-file listening acceptance
-on 2026-12-12 applies to the exact registry hash; publication approval remains
-separate.
+on 2026-12-12 applies to the exact registry hash. That hash was approved and
+published in catalog v1.0.0 on 2026-12-28. Physical qualification retains the
+[dated source limits](docs/development/athan-release-qualification-2026-12-28.md).
