@@ -7,9 +7,11 @@ Automatic prayer playback retains the device's existing valid-clock requirement.
 
 The default catalog address is
 `https://github.com/OpenAthan-Project/athan-audio/releases/latest/download/catalog.json`.
-Provisioning the catalog repository and publishing its first approved signed
-release are separate deployment steps. Firmware implementation and an unsigned
-review bundle do not make recordings public.
+The [initial signed public release](https://github.com/OpenAthan-Project/athan-audio/releases/tag/v1.0.0)
+contains the approved Mishary pair and Ahmed Khalaf/Besim Azemi Fajr recordings.
+Its publication registry lives in that catalog repository. The expanded registry
+in this firmware repository is a prospective v1.1.0 candidate, with 11 Assabile
+entries still unapproved. Catalog and firmware publication remain separate steps.
 
 ## Selection and status
 
@@ -89,3 +91,7 @@ See [catalog authoring](athan-library.md) for media approval and packaging, and
 the [CI instructions](../../.github/workflows/README.md) for host checks. The
 [implementation validation](athan-validation-2026-11-16.md) records measurements
 and remaining qualification work.
+
+The [December 28 release qualification](athan-release-qualification-2026-12-28.md)
+records actual production catalog loading, authenticated browser checks and
+source-bound AUDIO-Board interruption/listening evidence, with remaining limits.

@@ -1,5 +1,11 @@
 # Firmware release preparation
 
+The [v0.12.0 notes](../releases/v0.12.0.md) cover curated regular/Fajr recordings
+and the single Skip/Restore hold. Its
+[source-bound qualification record](athan-release-qualification-2026-12-28.md)
+separates observed AUDIO-Board results from versioned build measurements and
+remaining physical limits.
+
 [v0.11.0](../releases/v0.11.0.md) adds default-on signed automatic updates for
 Atom, Waveshare Box V2 and Waveshare AUDIO-Board. The
 [attended Box V2 record](automatic-update-hardware-2026-11-13.md) retains the
@@ -55,6 +61,9 @@ Paths below are examples; use new directories outside the repository. Commands
 read only committed source. Local changes and ignored settings are not incorporated.
 The operator must trust the selected source revision: builds execute its build
 configuration and production audio-validator source.
+Git source archives omit the developer-only `.claude/skills` aliases through
+committed export attributes. Release extraction still rejects any symlinks or
+special files present in the archive.
 
 ## Build an exact commit
 

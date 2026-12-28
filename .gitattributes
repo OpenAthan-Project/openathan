@@ -1,0 +1,2 @@
+# Developer skill aliases are symlinks, not release build inputs.
+/.claude/skills export-ignore

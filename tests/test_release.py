@@ -253,6 +253,32 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'full lowercase'):
             release.source_commit('main')
 
+    def test_export_omits_developer_skill_aliases(self):
+        (self.repo / '.gitattributes').write_bytes((ROOT / '.gitattributes').read_bytes())
+        skill = self.repo / '.agents/skills/verify/SKILL.md'
+        skill.parent.mkdir(parents=True)
+        skill.write_text('Developer instructions only\n')
+        aliases = self.repo / '.claude/skills'
+        aliases.mkdir(parents=True)
+        (aliases / 'verify').symlink_to('../../.agents/skills/verify')
+        subprocess.run(['git', '-C', self.repo, 'add', '.'], check=True, capture_output=True)
+        subprocess.run(['git', '-C', self.repo, 'commit', '-qm', 'Add developer skill alias'], check=True)
+        commit = subprocess.check_output(['git', '-C', self.repo, 'rev-parse', 'HEAD']).decode().strip()
+        source = self.base / 'skill-export'
+        release.export_source(commit, source)
+        self.assertFalse((source / '.claude/skills').exists())
+        self.assertEqual((source / '.agents/skills/verify/SKILL.md').read_text(), 'Developer instructions only\n')
+        self.assertEqual((source / artifacts.CONFIGURATION).read_bytes(), b'# test-only source\n')
+
+    def test_export_still_rejects_other_symlinks(self):
+        (self.repo / '.gitattributes').write_bytes((ROOT / '.gitattributes').read_bytes())
+        (self.repo / 'firmware/unsafe-link').symlink_to('../../outside')
+        subprocess.run(['git', '-C', self.repo, 'add', '.'], check=True, capture_output=True)
+        subprocess.run(['git', '-C', self.repo, 'commit', '-qm', 'Add unsupported source link'], check=True)
+        commit = subprocess.check_output(['git', '-C', self.repo, 'rev-parse', 'HEAD']).decode().strip()
+        with self.assertRaisesRegex(ValueError, 'must not contain symlinks'):
+            release.export_source(commit, self.base / 'unsafe-export')
+
     def test_bundle_rejects_missing_extra_symlink_and_changed_assets(self):
         self.package()
         original = (self.bundle / 'athan-audio.bin').read_bytes()
